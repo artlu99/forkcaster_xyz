@@ -1,0 +1,241 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1020 560" role="img" aria-labelledby="t d">
+  <title id="t">Lisa Leslie, Rebecca Lobo, and Sheryl Swoopes</title>
+  <desc id="d">Original poster illustration. Lisa Leslie, tallest, high ponytail, open smile, number 9, basketball in hand. Rebecca Lobo, center, long chestnut hair over one shoulder, wide smile, number 6, hands in her jacket. Sheryl Swoopes, cropped hair, focused half-smile, broader shoulders, number 7.</desc>
+  <defs>
+    <linearGradient id="jk" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#3c3c48"/>
+      <stop offset="0.42" stop-color="#18181f"/>
+      <stop offset="1" stop-color="#0a0a0d"/>
+    </linearGradient>
+    <linearGradient id="jk2" x1="1" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#454552"/>
+      <stop offset="0.5" stop-color="#1a1a22"/>
+      <stop offset="1" stop-color="#08080b"/>
+    </linearGradient>
+    <radialGradient id="ball" cx="0.32" cy="0.3" r="0.72">
+      <stop offset="0" stop-color="#ff7a1f"/>
+      <stop offset="0.6" stop-color="#f2541b"/>
+      <stop offset="1" stop-color="#8d2a0c"/>
+    </radialGradient>
+    <linearGradient id="pant" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#22222c"/>
+      <stop offset="1" stop-color="#0c0c10"/>
+    </linearGradient>
+  </defs>
+
+  <ellipse cx="510" cy="528" rx="440" ry="16" fill="#000" opacity="0.5"/>
+
+  <!-- ===================== LISA LESLIE ===================== -->
+  <g id="leslie">
+    <!-- ponytail behind the shoulder -->
+    <path d="M228 70
+             C270 78 300 120 292 180
+             C286 230 258 270 236 286
+             C250 240 262 180 250 130
+             C244 100 236 82 220 74 Z" fill="#120e0c"/>
+    <!-- back leg -->
+    <path d="M168 318 L146 400 L132 478 L168 484 L184 408 L196 326 Z" fill="url(#pant)"/>
+    <path d="M124 474 L176 480 L180 498 L116 494 Z" fill="#f2ecdd"/>
+    <path d="M128 474 L170 478 L166 486 L132 484 Z" fill="#f2541b"/>
+    <!-- front leg, striding -->
+    <path d="M214 322 L246 408 L268 492 L230 502 L214 416 L196 330 Z" fill="#14141c"/>
+    <path d="M222 490 L276 480 L284 500 L214 508 Z" fill="#f2ecdd"/>
+    <path d="M228 490 L270 482 L266 492 L232 498 Z" fill="#2fb7a9"/>
+
+    <!-- jacket -->
+    <path d="M132 176
+             C118 186 96 214 88 268
+             L104 286 L128 268 L140 318
+             L196 336 L250 316
+             L262 270 L286 286 L300 262
+             C292 210 270 180 248 170
+             Q190 150 132 176 Z" fill="url(#jk)"/>
+    <path d="M150 186 C190 168 230 176 250 198 L228 236 C196 216 160 206 146 192 Z" fill="#fff" opacity="0.08"/>
+    <!-- lapels -->
+    <path d="M176 168 L196 300 L180 304 L154 176 Z" fill="#0c0c10"/>
+    <path d="M214 166 L198 298 L214 304 L242 176 Z" fill="#14141a"/>
+    <path d="M196 186 L200 292" stroke="#ff7a1f" stroke-width="2.4"/>
+    <!-- collar -->
+    <path d="M158 170 L136 136 L176 162 Z" fill="#2a2a34"/>
+    <path d="M232 166 L258 132 L214 160 Z" fill="#343440"/>
+    <!-- cuff -->
+    <path d="M86 262 L112 278 L104 298 L74 284 Z" fill="#6b3a28"/>
+    <!-- ball, then the hand on top of it -->
+    <g transform="translate(300,276)">
+      <circle r="34" fill="url(#ball)"/>
+      <path d="M-30 0 H30 M0 -30 V30 M-20 -16 C0 -5 0 7 -20 18 M20 -16 C0 -5 0 7 20 18" fill="none" stroke="#1a0c06" stroke-width="2.2"/>
+    </g>
+    <path d="M268 258 C288 248 312 256 316 274 C304 290 276 292 264 276 Z" fill="#8d5340"/>
+    <text x="138" y="268" fill="#f2541b" font-family="Anton, Impact, sans-serif" font-size="46">9</text>
+
+    <!-- neck -->
+    <path d="M178 160 L174 184 L220 182 L214 156 Z" fill="#5c3224"/>
+    <!-- face: long, high cheekbones, bright smile -->
+    <path d="M158 92
+             C154 62 172 44 196 44
+             C220 44 240 64 236 94
+             C240 118 230 142 214 156
+             Q196 168 176 156
+             C160 142 152 116 158 92 Z" fill="#7a4634"/>
+    <ellipse cx="154" cy="112" rx="7" ry="10" fill="#6b3a28"/>
+    <ellipse cx="240" cy="110" rx="7" ry="10" fill="#5a3022"/>
+    <circle cx="242" cy="118" r="3.2" fill="none" stroke="#ff7a1f" stroke-width="1.7"/>
+    <!-- hair cap centered on the skull, hairline above the brows -->
+    <path d="M152 112
+             C148 64 170 30 200 28
+             C236 26 258 54 248 104
+             C238 74 212 54 184 66
+             C166 76 156 94 152 112 Z" fill="#140e0c"/>
+    <path d="M154 100 C142 114 144 132 158 128 C150 116 152 104 164 94 Z" fill="#1a120e"/>
+    <!-- brows, almond eyes, small nose, open smile -->
+    <path d="M168 96 Q180 88 192 98" fill="none" stroke="#2a140e" stroke-width="2.6" stroke-linecap="round"/>
+    <path d="M206 96 Q218 86 232 96" fill="none" stroke="#2a140e" stroke-width="2.6" stroke-linecap="round"/>
+    <path d="M172 108 Q182 102 192 108 Q182 114 172 108 Z" fill="#f2ecdd"/>
+    <path d="M208 107 Q218 101 228 107 Q218 113 208 107 Z" fill="#f2ecdd"/>
+    <circle cx="183" cy="108" r="2.7" fill="#1a0e0a"/>
+    <circle cx="219" cy="107" r="2.7" fill="#1a0e0a"/>
+    <circle cx="184" cy="106.6" r="0.9" fill="#fff"/>
+    <circle cx="220" cy="105.6" r="0.9" fill="#fff"/>
+    <path d="M194 114 C192 126 190 132 196 134 C202 132 202 124 198 114 Z" fill="#5c3224" opacity="0.7"/>
+    <path d="M174 142 Q196 162 220 140 Q196 154 174 142 Z" fill="#4a2018"/>
+    <path d="M178 144 Q196 156 216 142 Q196 150 178 144 Z" fill="#f2ecdd"/>
+    <ellipse cx="168" cy="128" rx="8" ry="4" fill="#f2541b" opacity="0.18"/>
+    <ellipse cx="226" cy="126" rx="8" ry="4" fill="#f2541b" opacity="0.18"/>
+    <!-- teal rim -->
+    <path d="M96 200 C78 250 86 310 112 340" fill="none" stroke="#2fb7a9" stroke-width="3" opacity="0.75"/>
+  </g>
+
+  <!-- ===================== REBECCA LOBO ===================== -->
+  <g id="lobo" transform="translate(330,16)">
+    <!-- long hair behind the shoulders; the face covers any overlap -->
+    <path d="M124 100 C78 130 68 210 88 292 C100 322 128 308 134 262 C122 200 116 146 146 108 Z" fill="#6b3e28"/>
+    <path d="M236 96 C282 128 292 210 270 292 C258 322 230 308 224 260 C238 198 242 144 214 106 Z" fill="#5c3824"/>
+    <path d="M150 312 L126 396 L112 468 L148 474 L164 400 L176 320 Z" fill="url(#pant)"/>
+    <path d="M104 466 L156 470 L160 488 L96 486 Z" fill="#f2ecdd"/>
+    <path d="M108 466 L150 470 L146 478 L112 476 Z" fill="#1d2a52"/>
+    <path d="M198 316 L230 400 L250 478 L214 488 L198 406 L180 324 Z" fill="#14141c"/>
+    <path d="M206 476 L258 468 L266 488 L198 496 Z" fill="#f2ecdd"/>
+    <path d="M212 476 L252 470 L248 480 L216 484 Z" fill="#f2541b"/>
+
+    <path d="M118 176
+             C102 188 82 220 78 274
+             L96 290 L116 272 L128 320
+             L186 338 L242 318
+             L254 274 L276 290 L286 268
+             C276 214 254 176 230 166
+             Q176 146 118 176 Z" fill="url(#jk2)"/>
+    <path d="M136 186 C176 166 214 176 232 198 L210 238 C180 216 148 206 132 192 Z" fill="#fff" opacity="0.09"/>
+    <path d="M164 168 L182 308 L166 312 L140 176 Z" fill="#0c0c10"/>
+    <path d="M202 166 L186 306 L202 312 L230 174 Z" fill="#12121a"/>
+    <path d="M184 188 L188 300" stroke="#2fb7a9" stroke-width="2.4"/>
+    <path d="M146 172 L122 138 L166 164 Z" fill="#2c2c38"/>
+    <path d="M214 168 L242 134 L196 162 Z" fill="#3a3a46"/>
+    <!-- hands buried in pockets -->
+    <path d="M118 300 Q146 318 160 300" fill="none" stroke="#000" stroke-width="4" stroke-linecap="round" opacity="0.45"/>
+    <path d="M210 300 Q230 318 256 296" fill="none" stroke="#000" stroke-width="4" stroke-linecap="round" opacity="0.45"/>
+    <path d="M74 268 L104 282 L96 302 L66 290 Z" fill="#e4b090"/>
+    <path d="M258 264 L286 276 L278 298 L250 286 Z" fill="#f0c2a0"/>
+    <text x="118" y="270" fill="#f2541b" font-family="Anton, Impact, sans-serif" font-size="46">6</text>
+
+    <path d="M164 162 L158 186 L210 184 L204 158 Z" fill="#e8b898"/>
+    <!-- softer, slightly rounder face -->
+    <path d="M146 96
+             C142 64 162 46 186 46
+             C212 46 234 66 230 98
+             C234 124 222 148 206 160
+             Q186 172 166 160
+             C150 148 140 122 146 96 Z" fill="#f0c2a0"/>
+    <ellipse cx="142" cy="116" rx="8" ry="11" fill="#e0a888"/>
+    <ellipse cx="230" cy="114" rx="8" ry="11" fill="#d09878"/>
+    <circle cx="232" cy="122" r="3.3" fill="none" stroke="#f2ecdd" stroke-width="1.6"/>
+
+    <!-- hairline and side part, sitting on the scalp -->
+    <path d="M138 108
+             C134 58 162 30 190 30
+             C224 30 248 58 236 108
+             C224 76 198 56 168 68
+             C150 78 140 94 138 108 Z" fill="#5a3420"/>
+    <path d="M168 42 C190 32 214 38 228 56" fill="none" stroke="#8a5a3a" stroke-width="3.2" opacity="0.75"/>
+
+    <path d="M158 100 Q170 92 182 102" fill="none" stroke="#8a5a40" stroke-width="2.4" stroke-linecap="round"/>
+    <path d="M196 100 Q208 90 222 100" fill="none" stroke="#8a5a40" stroke-width="2.4" stroke-linecap="round"/>
+    <path d="M160 112 Q172 106 184 112 Q172 118 160 112 Z" fill="#f7f3ea"/>
+    <path d="M198 111 Q210 105 222 111 Q210 117 198 111 Z" fill="#f7f3ea"/>
+    <circle cx="173" cy="112" r="2.8" fill="#2f5a34"/>
+    <circle cx="211" cy="111" r="2.8" fill="#2f5a34"/>
+    <circle cx="173" cy="112" r="1.4" fill="#1a140c"/>
+    <circle cx="211" cy="111" r="1.4" fill="#1a140c"/>
+    <circle cx="174.2" cy="110.8" r="0.9" fill="#fff"/>
+    <circle cx="212.2" cy="109.8" r="0.9" fill="#fff"/>
+    <path d="M184 118 C182 130 180 136 186 138 C192 136 192 128 188 118 Z" fill="#d09878" opacity="0.85"/>
+    <path d="M160 146 Q186 170 214 144 Q186 160 160 146 Z" fill="#a84848"/>
+    <path d="M166 148 Q186 162 208 146 Q186 156 166 148 Z" fill="#f4efe6"/>
+    <ellipse cx="154" cy="132" rx="9" ry="4" fill="#f2541b" opacity="0.14"/>
+    <ellipse cx="220" cy="130" rx="9" ry="4" fill="#f2541b" opacity="0.14"/>
+    <path d="M86 200 C64 250 70 310 100 342" fill="none" stroke="#ff7a1f" stroke-width="3" opacity="0.8"/>
+  </g>
+
+  <!-- ===================== SHERYL SWOOPES ===================== -->
+  <g id="swoopes" transform="translate(690,40)">
+    <path d="M140 300 L122 378 L112 448 L144 454 L158 384 L168 308 Z" fill="url(#pant)"/>
+    <path d="M104 446 L152 450 L156 466 L96 464 Z" fill="#f2ecdd"/>
+    <path d="M108 446 L146 450 L142 458 L112 456 Z" fill="#f2541b"/>
+    <path d="M186 304 L214 384 L230 456 L198 466 L184 392 L170 312 Z" fill="#14141c"/>
+    <path d="M192 454 L238 446 L244 464 L184 472 Z" fill="#f2ecdd"/>
+    <path d="M198 454 L232 448 L228 456 L202 462 Z" fill="#2fb7a9"/>
+
+    <!-- broader shoulders -->
+    <path d="M96 168
+             C78 180 58 212 54 262
+             L74 278 L96 260 L108 308
+             L168 324 L228 306
+             L240 262 L262 278 L270 256
+             C260 206 236 166 210 156
+             Q154 136 96 168 Z" fill="url(#jk)"/>
+    <path d="M116 178 C156 158 196 168 214 190 L194 226 C162 206 128 196 112 184 Z" fill="#fff" opacity="0.08"/>
+    <path d="M148 160 L164 292 L150 296 L124 168 Z" fill="#0c0c10"/>
+    <path d="M184 158 L170 290 L186 296 L212 166 Z" fill="#14141a"/>
+    <path d="M166 178 L170 284" stroke="#ff7a1f" stroke-width="2.2"/>
+    <path d="M128 162 L108 130 L148 156 Z" fill="#262630"/>
+    <path d="M196 158 L222 126 L176 154 Z" fill="#32323c"/>
+    <path d="M50 256 L78 270 L70 290 L42 278 Z" fill="#7a4a36"/>
+    <path d="M246 250 L274 262 L266 284 L238 272 Z" fill="#8d5340"/>
+    <text x="108" y="252" fill="#f2541b" font-family="Anton, Impact, sans-serif" font-size="42">7</text>
+
+    <path d="M148 154 L144 174 L186 172 L180 150 Z" fill="#5a3022"/>
+    <!-- stronger jaw, slightly shorter face -->
+    <path d="M132 86
+             C128 60 148 46 168 46
+             C190 46 212 62 208 88
+             C214 112 206 134 190 146
+             Q168 156 148 146
+             C132 134 124 110 132 86 Z" fill="#6a3d2c"/>
+    <ellipse cx="126" cy="104" rx="7" ry="10" fill="#5c3424"/>
+    <ellipse cx="210" cy="102" rx="7" ry="10" fill="#4a281c"/>
+    <circle cx="212" cy="110" r="3" fill="none" stroke="#ff7a1f" stroke-width="1.6"/>
+    <!-- short crop: full cap, hairline just above the brows, ears clear -->
+    <path d="M122 100
+             C118 54 146 32 172 32
+             C206 32 230 56 218 98
+             C206 70 182 52 154 64
+             C136 74 126 88 122 100 Z" fill="#120e0c"/>
+    <path d="M124 90 C114 104 116 120 130 116 C122 104 124 92 136 84 Z" fill="#1a120e"/>
+    <path d="M208 80 C220 94 216 112 202 110 C210 98 206 86 194 78 Z" fill="#1a120e"/>
+
+    <path d="M144 90 Q154 82 164 92" fill="none" stroke="#2a140e" stroke-width="2.8" stroke-linecap="round"/>
+    <path d="M176 88 Q188 80 200 90" fill="none" stroke="#2a140e" stroke-width="2.8" stroke-linecap="round"/>
+    <path d="M146 102 Q156 98 166 102 Q156 107 146 102 Z" fill="#f2ecdd"/>
+    <path d="M176 100 Q186 96 196 100 Q186 105 176 100 Z" fill="#f2ecdd"/>
+    <circle cx="157" cy="102" r="2.4" fill="#1a0e0a"/>
+    <circle cx="187" cy="100" r="2.4" fill="#1a0e0a"/>
+    <circle cx="158" cy="101" r="0.8" fill="#fff"/>
+    <circle cx="188" cy="99" r="0.8" fill="#fff"/>
+    <path d="M166 108 C164 120 162 126 168 128 C174 126 174 118 170 108 Z" fill="#4a281c" opacity="0.75"/>
+    <!-- closed, confident smile — a little higher on one side -->
+    <path d="M150 134 Q168 146 190 132" fill="none" stroke="#3a1814" stroke-width="2.6" stroke-linecap="round"/>
+    <path d="M154 134 Q170 142 186 133" fill="none" stroke="#c46a62" stroke-width="2" stroke-linecap="round"/>
+    <ellipse cx="142" cy="120" rx="7" ry="3.5" fill="#f2541b" opacity="0.16"/>
+    <ellipse cx="196" cy="118" rx="7" ry="3.5" fill="#f2541b" opacity="0.16"/>
+    <path d="M258 176 C278 214 274 268 252 304" fill="none" stroke="#2fb7a9" stroke-width="3" opacity="0.75"/>
+  </g>
+</svg>

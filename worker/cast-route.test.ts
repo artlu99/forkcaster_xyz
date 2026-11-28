@@ -294,6 +294,7 @@ test("GET /api/ returns the agent-facing index", async () => {
 		channel: "/~/channel/{id}?format=json",
 		raceStats: "/race-stats.json",
 		transparency: "/transparency?format=json",
+		next: "/~/next?format=json",
 	});
 });
 

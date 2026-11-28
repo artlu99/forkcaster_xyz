@@ -627,6 +627,7 @@ test("GET /api/ lists the profile JSON surface", async () => {
 		channel: "/~/channel/{id}?format=json",
 		raceStats: "/race-stats.json",
 		transparency: "/transparency?format=json",
+		next: "/~/next?format=json",
 	});
 });
 

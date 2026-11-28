@@ -40,6 +40,8 @@ import {
 } from "./profile-page.tsx";
 import { getRaceStatsSnapshot } from "./race-stats-store.ts";
 import { getFidRaceSnapshot } from "./fid-race-store.ts";
+import { fetchNextNode } from "./next.ts";
+import { renderNextHtml } from "./next-page.tsx";
 import { numericFidCandidate } from "./shim.ts";
 import { parseTrackEvent, writeTrackEvent } from "./track.ts";
 import { renderTransparencyHtml, transparencyJson } from "./transparency.tsx";
@@ -50,15 +52,25 @@ export const app = new Hono<{ Bindings: Env }>();
 
 /**
  * Shared JSON negotiation for every SSR+JSON twin route (cast, profile,
- * channel, transparency): ?format=json is the explicit agent switch and
- * wins over Accept; only a strict application/json Accept also negotiates
- * JSON — a wildcard Accept stays HTML. One expression, four routes: the
- * /api/ index advertises them as siblings, so they must negotiate
- * identically.
+ * channel, transparency, next): ?format=json is the explicit agent
+ * switch and wins over Accept; only a strict application/json Accept
+ * also negotiates JSON — a wildcard Accept stays HTML. One expression,
+ * five routes: the /api/ index advertises them as siblings, so they
+ * must negotiate identically.
+ *
+ * The format value is normalized (surrounding quotes/whitespace
+ * stripped, lowercased) before comparison: agents copy these URLs out
+ * of prose and code snippets, and a pasted `?format=json"` (the
+ * snippet's closing quote linkified into the URL) must not silently
+ * flip an agent to the human page.
  */
 function negotiatesJson(c: Context<{ Bindings: Env }>): boolean {
+	const format = (c.req.query("format") ?? "")
+		.trim()
+		.replace(/^["']+|["']+$/g, "")
+		.toLowerCase();
 	return (
-		c.req.query("format") === "json" ||
+		format === "json" ||
 		(c.req.header("Accept") ?? "").includes("application/json")
 	);
 }
@@ -258,6 +270,64 @@ app.get("/farcat.json", async (c) => {
 	});
 });
 
+// /~/next — "We Got Next": Hypersnap node discovery (next.ts). The
+// SSR+JSON twin pattern: ?format=json / Accept: application/json serves
+// the machine shape, everything else the retro landing page. The route
+// lives in the ~/ reserved namespace (the same law as /~/channel,
+// /~/profiles, /~/conversations): a username can never contain a slash,
+// so NO user is ever shadowed — the trade /transparency makes does not
+// exist here. Registered with the other literal surfaces.
+//
+// JSON half, the owner call (Nov 28 2026): ONE node per call — shim's
+// own {"node": string} contract, fleet-sourced. No menu (no consumer
+// can choose between raw node bases intelligently); the fleet's racing
+// cursors are the load balancer. no-store, ALWAYS: upstream hands out
+// cursor slots one GET at a time precisely so racing consumers spread;
+// caching would pin every caller to the same node for the TTL.
+//
+// HTML half: static bytes, zero upstream fetches (the live "on the
+// floor" block hydrates client-side from the JSON twin), edge-cached
+// like /transparency — plus an RFC 8288 Link header so an agent that
+// only reads headers still finds ?format=json (the <link rel=alternate>
+// twin in head carries the same fact for crawlers).
+app.get("/~/next", async (c) => {
+	if (negotiatesJson(c)) {
+		const verdict = await fetchNextNode(c.env);
+		return c.json(verdict.body, verdict.status, {
+			"cache-control": "no-store",
+		});
+	}
+	const shared = edgeCache();
+	const cacheKey = new Request(c.req.url);
+	const hit = shared ? await shared.match(cacheKey) : undefined;
+	if (hit) return hit;
+	const env = c.env as Env | undefined;
+	const chrome = await chromeFor(new URL(c.req.url).hostname);
+	const res: Response = c.html(
+		renderNextHtml({
+			canonicalUrl: env?.PRIMARY_ORIGIN ? `${env.PRIMARY_ORIGIN}/~/next` : undefined,
+			chrome,
+		}),
+	);
+	res.headers.set("Cache-Control", "public, s-maxage=60");
+	res.headers.set("Link", '</~/next?format=json>; rel="alternate"');
+	if (shared) {
+		try {
+			c.executionCtx.waitUntil(shared.put(cacheKey, res.clone()));
+		} catch {
+			// no execution context (bun tests) — response still returns
+		}
+	}
+	return res;
+});
+
+// The ~/ trailing-slash law (the /~/channel one): 301 to the canonical
+// non-slash URL, search preserved.
+app.get("/~/next/", (c) => {
+	const search = new URL(c.req.url).search;
+	return c.redirect(`/~/next${search}`, 301);
+});
+
 // Agent-facing index: the JSON surfaces this worker serves.
 app.get("/api/", (c) =>
 	c.json({
@@ -266,6 +336,7 @@ app.get("/api/", (c) =>
 		channel: "/~/channel/{id}?format=json",
 		raceStats: "/race-stats.json",
 		transparency: "/transparency?format=json",
+		next: "/~/next?format=json",
 	}),
 );
 
