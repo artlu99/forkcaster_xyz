@@ -2,6 +2,7 @@ import { Hono, type Context } from "hono";
 import { getCookie, setCookie } from "hono/cookie";
 import {
 	getShell,
+	CASTS_SHELL_TTL_SECONDS,
 	PROFILE_SHELL_TTL_SECONDS,
 	shellCacheKey,
 	shellRequestEligible,
@@ -760,21 +761,26 @@ app.get("/:username{[a-zA-Z0-9._-]{1,20}}", async (c) => {
 	return res;
 });
 
-// The casts page (/{username}/casts-and-replies): feed waypoint — identity
-// head + kind:"feed" menu, no cast list. Skips the timeline fleet race
-// (same dial as the profile HTML path); the JSON twin is the only surface
-// that still fetches recent casts. Patterns are disjoint from the
-// 0x-hashed cast route above; the /f verdict matches the profile.
+// The casts page (/{username}/casts-and-replies): the ONE list surface —
+// every cast rendered in full through the individual cast page's pipeline
+// (embed SSR + unfurl + quote hydration + per-card live-stats slot), with
+// the profile's OG preview. Article chains: the head renders as the
+// article's front page and the intermediates (1 of N and up) are filtered
+// out of the list (they keep their own cast pages and OG previews — deep
+// links into a part still resolve). The profile + its JSON twin stay
+// identity-only. Patterns are disjoint from the 0x-hashed cast route
+// above; the /f verdict and fail-soft timeline match the profile.
 app.get("/:username/casts-and-replies", async (c) => {
 	const username = gateProfileUsername(c.req.param().username);
 	if (username === null) {
 		return c.body(null, 404, NO_EDGE_CACHE);
 	}
-	// Identity-only render (no timeline, no embed pipeline). Personalization
+	// The heaviest render in the family (embed SSR + unfurl + quote
+	// hydration per card) — the biggest shell-cache win. Personalization
 	// is CLIENT-side (SHELL_SCRIPT, kind "feed"); the server is
-	// cookie-blind. 12h TTL like profiles (PROFILE_SHELL_TTL_SECONDS) —
-	// this was the scraper timeline amplifier; empty list + long shell
-	// keeps repeats off shim.
+	// cookie-blind. 10 min TTL (CASTS_SHELL_TTL_SECONDS) — this page shows
+	// mutable casts again, unlike the identity-only profile shell; the
+	// scraper-amplifier re-fill tax is the cost of serving the list.
 	const shellKey = shellRequestEligible({ wantsJson: false })
 		? shellCacheKey(new URL(c.req.url))
 		: undefined;
@@ -785,18 +791,21 @@ app.get("/:username/casts-and-replies", async (c) => {
 	const chromeP = chromeFor(new URL(c.req.url).hostname);
 	let resolved = await resolveProfile(username, {
 		// Same ban-signal fork as the profile page: the head's way out
-		// follows the signed state. No timeline — feed pills need only
-		// identity vars.
+		// follows the signed state. The list rides the timeline call
+		// (TIMELINE_LIMIT = 10), raced across the fleet with /f.
+		timeline: true,
 		signed: true,
 		// Every shim read races the shim-potato fleet when it's configured.
 		potatoBases: (c.env as Env | undefined)?.SHIM_POTATO_BASE,
 	});
 	// Post-hardfork waterfall, same contract as the profile route: the
-	// fid leg renders the identity head in place when /f misses.
+	// timeline is username-keyed, so the fid leg renders the identity head
+	// over an honest "unavailable" list — never a fake empty feed.
 	if (resolved.kind === "not-found") {
 		const fid = numericFidCandidate(username);
 		if (fid !== undefined) {
 			const viaFid = await resolveProfileFid(fid, {
+				timeline: true,
 				signed: true,
 				potatoBases: (c.env as Env | undefined)?.SHIM_POTATO_BASE,
 			});
@@ -807,10 +816,11 @@ app.get("/:username/casts-and-replies", async (c) => {
 		getRankSnapshotSoon(c.env, 400),
 		chromeP,
 	]);
-	const { status, html } = renderCastsHtml(
+	const { status, html } = await renderCastsHtml(
 		resolved,
 		username,
 		(c.env as Env | undefined)?.PRIMARY_ORIGIN,
+		c.env,
 		rank,
 		chrome,
 	);
@@ -824,9 +834,9 @@ app.get("/:username/casts-and-replies", async (c) => {
 		res.headers.set("Cache-Control", NO_EDGE_CACHE["cache-control"]);
 		res.headers.set(
 			"CDN-Cache-Control",
-			`public, s-maxage=${PROFILE_SHELL_TTL_SECONDS}`,
+			`public, s-maxage=${CASTS_SHELL_TTL_SECONDS}`,
 		);
-		const put = putShell(shellKey, res.clone(), PROFILE_SHELL_TTL_SECONDS);
+		const put = putShell(shellKey, res.clone(), CASTS_SHELL_TTL_SECONDS);
 		try {
 			c.executionCtx.waitUntil(put);
 		} catch {

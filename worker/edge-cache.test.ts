@@ -7,6 +7,7 @@
 import { describe, expect, test } from "bun:test";
 
 import {
+	CASTS_SHELL_TTL_SECONDS,
 	PROFILE_SHELL_TTL_SECONDS,
 	SHELL_SALT,
 	SHELL_TTL_SECONDS,
@@ -17,9 +18,13 @@ import {
 } from "./edge-cache.ts";
 
 describe("shell TTLs", () => {
-	test("profile-family shells share the cast TTL — scraper repeats must not re-fill through shim every 10 min", () => {
+	test("the identity-only profile shell shares the cast TTL — scraper repeats must not re-fill through shim every 10 min", () => {
 		expect(PROFILE_SHELL_TTL_SECONDS).toBe(SHELL_TTL_SECONDS);
 		expect(PROFILE_SHELL_TTL_SECONDS).toBe(43_200);
+	});
+
+	test("the casts-and-replies list shell keeps the 10 min freshness knob — it shows mutable casts again", () => {
+		expect(CASTS_SHELL_TTL_SECONDS).toBe(600);
 	});
 });
 

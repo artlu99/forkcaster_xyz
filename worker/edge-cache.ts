@@ -19,33 +19,43 @@
 // exactly as before — today that means a pass-through; when personalization
 // moves client-side, cookie-holders join the cache with their badge
 // applied after paint. TTL: 12h (s-maxage=43200) for casts and for the
-// profile family (identity-only shells). Cast content is immutable, so
-// TTL is a hit-rate knob (global click tails run on timezone offsets),
-// not a freshness knob. Profile/feed shells used to sit at 10 min for
-// freshness; scraper-dominated re-crawls made that a shim re-fill tax,
-// so they share the cast TTL — SHELL_SALT remains the manual purge when
-// a deploy fixes a render/script bug that cached shells must pick up
-// (asset URLs in the shell are static paths and self-heal on deploy;
-// inline scripts do not).
+// profile shell (identity-only). The casts-and-replies list surface sits
+// at 10 min — it renders mutable casts again. Cast content is immutable,
+// so the cast TTL is a hit-rate knob (global click tails run on timezone
+// offsets), not a freshness knob. Profile shells used to sit at 10 min
+// for freshness; scraper-dominated re-crawls made that a shim re-fill
+// tax, so the identity-only shell shares the cast TTL. The casts page
+// kept the 10 min freshness knob when the list came back (Nov 2026) —
+// its scraper re-fill tax is the cost of serving the list. SHELL_SALT
+// remains the manual purge when a deploy fixes a render/script bug that
+// cached shells must pick up (asset URLs in the shell are static paths
+// and self-heal on deploy; inline scripts do not).
 
 /** Edge TTL for a cast shell: 12h — covers the global, timezone-staggered
  * click tail of a share. The only knob, since casts are immutable. */
 export const SHELL_TTL_SECONDS = 43_200;
 
-/** Edge TTL for profile-family shells (profile + casts-and-replies feed
- * waypoint). Same 12h as casts.
+/** Edge TTL for profile-family shells (the identity-only profile page).
+ * Same 12h as casts.
  *
  * History: 10 min was a freshness knob (bio/pfp/signed flip; owners check
  * their own pages). Traffic is now scraper-dominated — AE shows a steady
  * ~100 cast-resolves/min on forkcaster.xyz walking mostly bot profiles —
- * and a 10 min TTL meant every re-crawl re-filled through shim. Profile
- * and feed shells are identity-only and cookie-blind (personalization is
- * client-side), so the shared Workers Cache key can sit for the cast TTL
+ * and a 10 min TTL meant every re-crawl re-filled through shim. With the
+ * profile surface identity-only and cookie-blind (personalization is
+ * client-side), the shared Workers Cache key can sit for the cast TTL
  * without baking per-visitor bytes. Freshness for real owners is the
  * tradeoff; SHELL_SALT remains the manual purge when a deploy must drop
  * every shell at once. Unique-URL sprays still cold-miss once per colo
  * per URL; repeats within the window never reach shim. */
 export const PROFILE_SHELL_TTL_SECONDS = SHELL_TTL_SECONDS;
+
+/** Edge TTL for the casts-and-replies list shell: 10 min — the pre-12h
+ * freshness knob, restored with the 10-cast list (Nov 2026). The page
+ * shows mutable casts (and mutable authorship context), so a 12h shell
+ * would freeze a feed for half a day; the list surface accepts the
+ * re-fill tax that pushed the identity-only profile shell to 12h. */
+export const CASTS_SHELL_TTL_SECONDS = 600;
 
 /** Cache-key salt — the invalidation tool. Bump to drop every shell at
  * once (there is no global purge for the Workers Cache API). v2: purges
