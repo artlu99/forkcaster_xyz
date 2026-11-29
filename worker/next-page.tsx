@@ -25,8 +25,9 @@ const REPO = "https://github.com/artlu99/forkcaster_xyz";
 const AGENT_NOTICE = `
 <div class="wn-agents">
   <strong>Agents:</strong> this page is the human cut. The machine shape is the
-  same URL — <code>GET /~/next?format=json</code> — or send
-  <code>Accept: application/json</code>. Both are honored on every request.
+  same URL — <code>GET /~/next?format=json</code> (one node) or
+  <code>?format=json&amp;n=10</code> (up to ten) — or send
+  <code>Accept: application/json</code>. Honored on every request.
   <a href="/~/next?format=json">Take the JSON →</a>
 </div>`;
 
@@ -314,7 +315,7 @@ ${AGENT_NOTICE}
 <section>
   <p class="wn-kicker">The endpoint</p>
   <h2>The <span>Call</span></h2>
-  <p><code>GET /~/next?format=json</code> races every shim in the fleet and answers one question: <em>which node is up next?</em> One call, one node — shim's own contract, fleet-sourced. Take it, append <code>/v1/…</code> or <code>/v2/…</code>, run your own failover — discovery here, chain reads on the node. <em>Free agency, not a proxy.</em></p>
+  <p><code>GET /~/next?format=json</code> races every shim in the fleet and answers one question: <em>which node is up next?</em> One call, one node — shim's own contract, fleet-sourced. Need a short list for your own failover? Same URL with <code>?n=2..10</code> returns <code>{"nodes":[…]}</code> — one native plural handout per fleet member, first valid wins. Take a base, append <code>/v1/…</code> or <code>/v2/…</code>, run your own offense — discovery here, chain reads on the node. <em>Free agency, not a proxy.</em></p>
   <div class="wn-urlbar"><span class="wn-verb">GET</span><span class="wn-url">https://forkcaster.xyz<b>/~/next?format=json</b></span></div>
   <pre class="wn-code"><span class="c">// one GET, one node — the fleet's cursors are the load balancer</span>
 ${SAMPLE_JSON}</pre>
@@ -327,10 +328,10 @@ ${SAMPLE_JSON}</pre>
   <p>Every rule below was earned the hard way — by the fleet living it.</p>
   <div class="wn-rules">
     <div class="wn-rule"><span class="rn">1</span><h3>The floor is the fleet</h3><p>Every shim in the fleet gets asked — not one host. Each member keeps its own pool and its own cursor, so successive answers rotate across the whole network. No single host decides, and no single node gets slammed.</p></div>
-    <div class="wn-rule"><span class="rn">2</span><h3>One call, one node</h3><p>No menu — nobody can choose between raw node bases with no context. Every call races all the fleet's cursors at once, one slot each, and network jitter decides whose handout lands. Successive calls land on different pools; <em>the fleet is the load balancer.</em></p></div>
-    <div class="wn-rule"><span class="rn">3</span><h3>Nobody holds the clock</h3><p>Per-GET timeout ~3.5s, all sources raced in parallel. A slow source writes its <code>error</code> row and sits down — it never sets the endpoint's latency for everyone else.</p></div>
+    <div class="wn-rule"><span class="rn">2</span><h3>One call, one node</h3><p>The default ask is singular — no picking from a menu with no context. Every call races all the fleet's cursors at once, one GET each, and network jitter decides whose handout lands. Successive calls land on different pools; <em>the fleet is the load balancer.</em> <code>?n=K</code> is the same race over shim's native plural — a short failover list, not a chooser UI.</p></div>
+    <div class="wn-rule"><span class="rn">3</span><h3>Nobody holds the clock</h3><p>Per-GET timeout ~3.5s, all sources raced in parallel. A slow source times out and sits down — it never sets the endpoint's latency for everyone else.</p></div>
     <div class="wn-rule"><span class="rn">4</span><h3>Junk don't count</h3><p>Plain-text <code>NOT_FOUND</code>, a Cloudflare 502 page, non-JSON bodies, pre-endpoint shims: a per-source failure, never a verdict. A member mid-update is fleet vocabulary, not an outage.</p></div>
-    <div class="wn-rule"><span class="rn">5</span><h3>Clean the ball</h3><p>Handouts are validated like shim validates its own pool: <code>http(s)://</code> bases only (IP:port and plain http are the real shape), trailing slashes stripped, query/fragment rejected, deduped by host — case differences are the same node.</p></div>
+    <div class="wn-rule"><span class="rn">5</span><h3>Clean the ball</h3><p>Handouts are validated like shim validates its own pool: <code>http(s)://</code> bases only (IP:port and plain http are the real shape), trailing slashes stripped, query/fragment rejected. Plural lists keep order and drop exact duplicate strings after that cleanup — no host-keying, no case-fold.</p></div>
     <div class="wn-rule"><span class="rn">6</span><h3>No stashing the rock</h3><p><code>Cache-Control: no-store</code>, same as upstream. Caching would pin every caller to the same lineup for the TTL — the cursor exists to spread the load. Fresh handouts, every possession.</p></div>
   </div>
 </section>
@@ -365,7 +366,8 @@ ${SAMPLE_JSON}</pre>
   <div class="wn-board" aria-label="Response code law">
     <div class="head">Scoreboard · the verdicts</div>
     <table>
-      <tr><td class="wn-code-chip wn-c200">200</td><td><b>The next node takes the floor</b> — one handout, validated, shim's own shape.</td></tr>
+      <tr><td class="wn-code-chip wn-c200">200</td><td><b>The handout takes the floor</b> — <code>{"node"}</code> or <code>{"nodes"}</code>, validated, shim's own shape.</td></tr>
+      <tr><td class="wn-code-chip wn-c400">400</td><td><b>Bad <code>n</code></b> — junk, 0, or over the cap. Loud before any fleet fetch.</td></tr>
       <tr><td class="wn-code-chip wn-c502">502</td><td><b>Sources answered, every handout was junk.</b> The ball came back dirty all game.</td></tr>
       <tr><td class="wn-code-chip wn-c503">503</td><td><b>Every source failed without answering</b> — an outage, loud. Never a false empty.</td></tr>
     </table>
@@ -382,7 +384,7 @@ ${SAMPLE_JSON}</pre>
 </section>
 
 <div class="wn-bottom-agents">
-  Agents: <code>GET /~/next?format=json</code> or <code>Accept: application/json</code> — honored on every request. Index of JSON surfaces: <a href="/api/">/api/</a> · Source: <a href="${REPO}">github.com/artlu99/forkcaster_xyz</a>.<br />
+  Agents: <code>GET /~/next?format=json</code>, <code>?format=json&amp;n=10</code>, or <code>Accept: application/json</code> — honored on every request. Index of JSON surfaces: <a href="/api/">/api/</a> · Source: <a href="${REPO}">github.com/artlu99/forkcaster_xyz</a>.<br />
   An homage to the WNBA's 1997 "We Got Next" campaign — not affiliated with or endorsed by the WNBA. Tip-off: June 21, 1997.
 </div>
 
@@ -393,7 +395,7 @@ ${SAMPLE_JSON}</pre>
 		{
 			ogTitle: "We Got Next — Hypersnap node discovery",
 			description:
-				"GET /~/next?format=json — Hypersnap nodes, handed out one cursor slot at a time. The Hypersnap nodes are lined up on the sideline; one GET, and the next one's yours.",
+				"GET /~/next?format=json — Hypersnap nodes off the racing shim fleet. One GET, the next one's yours; ?n=K asks for a short failover list.",
 			// The OG card: the dark-mode homage to the 1997 spot (three
 			// players, black leather jackets, "WE GOT NEXT"). Absolute URL
 			// on the serving origin — both custom domains serve the assets.
