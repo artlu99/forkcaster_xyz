@@ -400,12 +400,12 @@ test("the /api/ index advertises the JSON twin", async () => {
 	const res = await app.request("/api/", undefined, {});
 	const body = (await res.json()) as Record<string, string>;
 	expect(body.next).toBe("/~/next?format=json");
-	expect(body.nextMany).toBe("/~/next?format=json&n=9");
+	expect(body.nextMany).toBe("/~/next?format=json&n=10");
 });
 
 // --- the plural route: ?n=K on the JSON twin (owner call Nov 29 2026) ------
 
-test("JSON twin: ?n=9 rides the cap — {\"nodes\"}, no-store", async () => {
+test("JSON twin: ?n=10 rides the cap — {\"nodes\"}, no-store", async () => {
 	const dealt = ["http://x.test:1", "http://y.test:2", "http://z.test:3"];
 	route(
 		new Map([
@@ -413,7 +413,7 @@ test("JSON twin: ?n=9 rides the cap — {\"nodes\"}, no-store", async () => {
 			["https://shim-b.test/hypersnap/next", dealFrom(dealt)],
 		]),
 	);
-	const res = await app.request("/~/next?format=json&n=9", undefined, FLEET);
+	const res = await app.request("/~/next?format=json&n=10", undefined, FLEET);
 	expect(res.status).toBe(200);
 	expect(res.headers.get("content-type")).toContain("application/json");
 	expect(res.headers.get("cache-control")).toBe("no-store");
@@ -437,22 +437,22 @@ test("JSON twin: junk n is a loud 400 before any fleet fetch", async () => {
 	// answer 503 like an outage (or hang the NaN-leg asks) — it would
 	// never propagate the throw. Only a correct gate answers 400 here.
 	route(new Map());
-	for (const bad of ["abc", "0", "-1", "1.5", "", "%20", "10"]) {
+	for (const bad of ["abc", "0", "-1", "1.5", "", "%20", "11"]) {
 		const res = await app.request(`/~/next?format=json&n=${bad}`, undefined, FLEET);
 		expect(res.status).toBe(400);
 		expect(res.headers.get("cache-control")).toBe("no-store");
 		const body = (await res.json()) as { error?: string };
-		expect(body.error).toContain("between 1 and 9");
+		expect(body.error).toContain("between 1 and 10");
 	}
 	const named = await app.request("/~/next?format=json&n=abc", undefined, FLEET);
 	expect(await named.json()).toEqual({
-		error: `n must be an integer between 1 and 9 (got "abc")`,
+		error: `n must be an integer between 1 and 10 (got "abc")`,
 	});
 });
 
-test("HTML twin: n is not a mode there — ?n=9 with a browser ask is the page", async () => {
+test("HTML twin: n is not a mode there — ?n=10 with a browser ask is the page", async () => {
 	route(new Map()); // no fleet fetch may happen — the HTML twin is query-blind
-	const res = await app.request("/~/next?n=9", undefined, {});
+	const res = await app.request("/~/next?n=10", undefined, {});
 	expect(res.status).toBe(200);
 	expect(res.headers.get("content-type")).toContain("text/html");
 });

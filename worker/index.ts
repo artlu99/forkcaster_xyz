@@ -369,7 +369,7 @@ app.get("/api/", (c) =>
 		next: "/~/next?format=json",
 		// the plural ask — paste-verbatim example, not a placeholder:
 		// the 400's range-naming body and this line are the whole manual
-		nextMany: "/~/next?format=json&n=9",
+		nextMany: "/~/next?format=json&n=10",
 	}),
 );
 

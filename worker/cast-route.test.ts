@@ -295,7 +295,7 @@ test("GET /api/ returns the agent-facing index", async () => {
 		raceStats: "/race-stats.json",
 		transparency: "/transparency?format=json",
 		next: "/~/next?format=json",
-		nextMany: "/~/next?format=json&n=9",
+		nextMany: "/~/next?format=json&n=10",
 	});
 });
 

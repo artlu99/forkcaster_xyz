@@ -21,7 +21,7 @@
 // of shim's discovery endpoint: anything coded against one host's
 // /hypersnap/next works unchanged against ours, with failover for free.
 //
-// The plural mode (owner call Nov 29 2026, max_n=9): ?n=K on
+// The plural mode (owner call Nov 29 2026, max_n=10): ?n=K on
 // the JSON twin asks for K nodes in ONE response — {"nodes": [...]},
 // the one-key plural lift of shim's contract. Grammar is strict digits,
 // NO repair (charset-gate law): absent or n=1 is the singular contract
@@ -64,12 +64,14 @@ import { fleetBases, SHIM_DEFAULT_BASE } from "./shim.ts";
  * setting the endpoint's latency (the lead once hung 8s on this route). */
 export const NEXT_SOURCE_TIMEOUT_MS = 3_500;
 
-/** The plural ask's cap (owner call Nov 29 2026: start at 9). Burn
+/** The plural ask's cap (owner call Nov 29 2026: start at 10, matching
+ * shim's pool of ten validators — asking the cap sees the whole
+ * distinct list in one call). Burn
  * scales with n — leg i asks member i % m — so the cap IS the
  * flood-control, and the 400 that names it is the rule's statement,
  * never a silent clamp. Raising it later only widens the promise
  * (over-cap 400s become 200s); the shapes never move. */
-export const NEXT_MAX_N = 9;
+export const NEXT_MAX_N = 10;
 
 /** Loose env shape so tests and the route both fit (Env has the var). */
 export type NextEnv = { SHIM_POTATO_BASE?: string | null };
