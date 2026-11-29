@@ -41,7 +41,7 @@ import {
 } from "./profile-page.tsx";
 import { getRaceStatsSnapshot } from "./race-stats-store.ts";
 import { getFidRaceSnapshot } from "./fid-race-store.ts";
-import { fetchNextNode } from "./next.ts";
+import { fetchNextNode, fetchNextNodes, NEXT_MAX_N } from "./next.ts";
 import { renderNextHtml } from "./next-page.tsx";
 import { numericFidCandidate } from "./shim.ts";
 import { parseTrackEvent, writeTrackEvent } from "./track.ts";
@@ -279,12 +279,19 @@ app.get("/farcat.json", async (c) => {
 // so NO user is ever shadowed — the trade /transparency makes does not
 // exist here. Registered with the other literal surfaces.
 //
-// JSON half, the owner call (Nov 28 2026): ONE node per call — shim's
-// own {"node": string} contract, fleet-sourced. No menu (no consumer
-// can choose between raw node bases intelligently); the fleet's racing
-// cursors are the load balancer. no-store, ALWAYS: upstream hands out
-// cursor slots one GET at a time precisely so racing consumers spread;
-// caching would pin every caller to the same node for the TTL.
+// JSON half, the owner calls (Nov 28-29 2026): the no-n call is ONE
+// node — shim's own {"node": string} contract, fleet-sourced,
+// byte-for-byte. ?n=K (strict digits, 2..NEXT_MAX_N) is the plural
+// {"nodes": [...]}: K cursor slots round-robin over the fleet in one
+// wave, distinct handouts, never padded. No menu either way — the
+// racing cursors are the load balancer; the consumer picks nothing.
+// Junk/0/negative/over-cap n is a loud 400 BEFORE any fleet fetch (a
+// computed want-minus-have deficit must never silently become
+// "everything"); wrong NAMES (?count=, ?limit=) stay unknown-param
+// noise. The HTML twin stays query-blind: n lives on the JSON half
+// only. no-store, ALWAYS: upstream hands out cursor slots one GET at
+// a time precisely so racing consumers spread; caching would pin
+// every caller to the same node for the TTL.
 //
 // HTML half: static bytes, zero upstream fetches (the live "on the
 // floor" block hydrates client-side from the JSON twin), edge-cached
@@ -293,7 +300,29 @@ app.get("/farcat.json", async (c) => {
 // twin in head carries the same fact for crawlers).
 app.get("/~/next", async (c) => {
 	if (negotiatesJson(c)) {
-		const verdict = await fetchNextNode(c.env);
+		// The n gate: strict digits, NO repair (charset-gate law — a
+		// repaired ask is a mutated ask). Absent → 1; n=1 routes to the
+		// UNTOUCHED singular path (byte-compat with shim is per-arity);
+		// 2..NEXT_MAX_N is the plural wave; junk/0/over-cap is a loud 400
+		// that fires before a single cursor slot is burned, echoing the
+		// ask so the rule teaches in one round trip. Empty string (?n=)
+		// is junk too — naming the param means asking for a number.
+		const raw = c.req.query("n");
+		const n =
+			raw === undefined ? 1 : /^\d+$/.test(raw) ? Number(raw) : Number.NaN;
+		if (Number.isNaN(n) || n < 1 || n > NEXT_MAX_N) {
+			return c.json(
+				{
+					error: `n must be an integer between 1 and ${NEXT_MAX_N} (got "${raw}")`,
+				},
+				400,
+				{ "cache-control": "no-store" },
+			);
+		}
+		const verdict =
+			n === 1
+				? await fetchNextNode(c.env)
+				: await fetchNextNodes(c.env, n);
 		return c.json(verdict.body, verdict.status, {
 			"cache-control": "no-store",
 		});
@@ -338,6 +367,9 @@ app.get("/api/", (c) =>
 		raceStats: "/race-stats.json",
 		transparency: "/transparency?format=json",
 		next: "/~/next?format=json",
+		// the plural ask — paste-verbatim example, not a placeholder:
+		// the 400's range-naming body and this line are the whole manual
+		nextMany: "/~/next?format=json&n=9",
 	}),
 );
 

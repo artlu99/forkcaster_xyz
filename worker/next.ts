@@ -21,6 +21,26 @@
 // of shim's discovery endpoint: anything coded against one host's
 // /hypersnap/next works unchanged against ours, with failover for free.
 //
+// The plural mode (owner call Nov 29 2026, max_n=9): ?n=K on
+// the JSON twin asks for K nodes in ONE response — {"nodes": [...]},
+// the one-key plural lift of shim's contract. Grammar is strict digits,
+// NO repair (charset-gate law): absent or n=1 is the singular contract
+// byte-for-byte; 2..NEXT_MAX_N is plural; anything else (junk, 0,
+// negative, over-cap) is a loud 400 BEFORE any fleet fetch — a computed
+// want-minus-have deficit must never silently become "everything"; the
+// dangerous direction is the loud direction. K legs fire round-robin
+// over the fleet (leg i asks member i % m): exactly K cursor slots —
+// the same total K serial calls burn — inside one bounded wave,
+// early-settling once K distinct handouts have landed. The verdicts
+// are the singular's, over K slots: zero answered ⇒ 503,
+// answered-but-all-junk ⇒ 502, else 200. nodes is the pool's truth,
+// NEVER padded: a short array means the fleet held fewer distinct
+// valid nodes — the answer is complete, not defective; wrap client-side
+// (nodes[i % nodes.length]) if you need more attempts, the same
+// even-out-on-wrap the singular prescribes. Arrival order only —
+// nodes[0] is the answer the singular call would have given that wave;
+// never sorted, never rotated, no cross-call stability promise.
+//
 // House law (each earned by live probing, Nov 28 2026):
 //  - the floor is the fleet: every SHIM_POTATO_BASE member is asked
 //    under its own seat id. No single host decides.
@@ -44,14 +64,23 @@ import { fleetBases, SHIM_DEFAULT_BASE } from "./shim.ts";
  * setting the endpoint's latency (the lead once hung 8s on this route). */
 export const NEXT_SOURCE_TIMEOUT_MS = 3_500;
 
+/** The plural ask's cap (owner call Nov 29 2026: start at 9). Burn
+ * scales with n — leg i asks member i % m — so the cap IS the
+ * flood-control, and the 400 that names it is the rule's statement,
+ * never a silent clamp. Raising it later only widens the promise
+ * (over-cap 400s become 200s); the shapes never move. */
+export const NEXT_MAX_N = 9;
+
 /** Loose env shape so tests and the route both fit (Env has the var). */
 export type NextEnv = { SHIM_POTATO_BASE?: string | null };
 
 /** The consumer contract — shim's own discovery shape, byte-compatible. */
 export type NextNodeJson = { node: string };
+/** The plural ask: the one-key plural lift — {"node"} → {"nodes"}. */
+export type NextNodesJson = { nodes: string[] };
 /** The loud verdicts: an outage, or a round where every handout was junk. */
 export type NextErrorJson = { error: string };
-export type NextJson = NextNodeJson | NextErrorJson;
+export type NextJson = NextNodeJson | NextNodesJson | NextErrorJson;
 
 export type NextVerdict = {
 	status: 200 | 502 | 503;
@@ -168,5 +197,74 @@ export async function fetchNextNode(
 		status: 503,
 		body: { error: "every fleet source failed without answering" },
 	};
+}
+
+/**
+ * THE plural ask: K nodes, one response. K legs fire round-robin over
+ * the fleet (leg i asks member i % m) — exactly K cursor slots, the
+ * same total K serial one-node calls burn — inside ONE bounded wave,
+ * zero stagger. Verdicts are the singular's over K slots, with the
+ * singular's exact per-leg classes inherited (fetchHandout fail,
+ * malformed 200 included = failed-without-answering; shape-valid
+ * handout = answered, even if its content is junk):
+ *  - 200 {"nodes": [...]} — 1..K DISTINCT validated bases, arrival
+ *    order, NEVER padded (a short array is the pool's truth, not a
+ *    defect; early-settled once K distinct have landed);
+ *  - 503 {"error": ...} — every leg failed without answering;
+ *  - 502 {"error": ...} — legs answered, zero distinct valid survived.
+ */
+export async function fetchNextNodes(
+	env: NextEnv | undefined,
+	n: number,
+	opts: { timeoutMs?: number } = {},
+): Promise<NextVerdict> {
+	const timeoutMs = opts.timeoutMs ?? NEXT_SOURCE_TIMEOUT_MS;
+	const targets = fleetTargets(env);
+	// Exactly n cursor slots, round-robin in var order. `?? targets[0]`
+	// is unreachable (fleetTargets is never empty) — it just satisfies
+	// the index type without a non-null assertion.
+	const member = (i: number): string =>
+		targets[i % targets.length] ?? targets[0] ?? SHIM_DEFAULT_BASE;
+	const legs = Array.from({ length: n }, (_, i) =>
+		fetchHandout(member(i), timeoutMs),
+	);
+
+	const distinct: string[] = [];
+	const seen = new Set<string>();
+	let answered = 0;
+	let settled = 0;
+
+	return new Promise<NextVerdict>((resolve) => {
+		const onLeg = (handout: Handout): void => {
+			settled++;
+			if (handout.kind === "handout") {
+				answered++;
+				const node = validNodeBase(handout.node);
+				if (node !== undefined && !seen.has(node)) {
+					seen.add(node);
+					distinct.push(node);
+				}
+			}
+			// Early settle once the ask is met — stragglers are discarded
+			// (their slots were already burned; their answers just don't
+			// matter). Same decide-early structure collectiveRace runs.
+			if (distinct.length >= n || settled === legs.length) {
+				if (distinct.length > 0) {
+					resolve({ status: 200, body: { nodes: distinct } });
+				} else if (answered > 0) {
+					resolve({
+						status: 502,
+						body: { error: "sources answered but no valid node in any handout" },
+					});
+				} else {
+					resolve({
+						status: 503,
+						body: { error: "every fleet source failed without answering" },
+					});
+				}
+			}
+		};
+		for (const leg of legs) void leg.then(onLeg);
+	});
 }
 
