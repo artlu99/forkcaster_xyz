@@ -54,22 +54,12 @@ function route(map: Map<string, Stub>) {
 
 const handout = (node: string): Stub => () =>
 	new Response(JSON.stringify({ node }), { status: 200 });
+/** Shim's native plural shape — {"nodes": [...]} for ?n=K. */
+const nodesHandout = (nodes: string[]): Stub => () =>
+	new Response(JSON.stringify({ nodes }), { status: 200 });
 const text404 = (): Stub => () => new Response("NOT_FOUND", { status: 404 });
 const cf502 = (): Stub => () => new Response("error code: 502", { status: 502 });
 const malformed = (): Stub => () => new Response("NOT_FOUND", { status: 200 });
-
-/** Deal handouts round-robin from a literal pool — fresh bodies per
- * call (the fleet fires parallel GETs at one URL), a distinct run per
- * dealer instance. The fallback never fires: pools are non-empty
- * literals, it just satisfies the index type without `!`. */
-const dealFrom = (pool: string[]): Stub => {
-	let deal = 0;
-	return () => {
-		const node = pool[deal % pool.length] || pool[0] || "";
-		deal++;
-		return handout(node)();
-	};
-};
 
 // --- handout validation ----------------------------------------------------
 
@@ -204,56 +194,86 @@ test("no var ⇒ the legacy single-host roster (the default base)", async () => 
 	expect(verdict.status).toBe(200);
 });
 
-// --- the plural ask: K nodes, one wave (owner call Nov 29 2026) ------------
+// --- the plural ask: pass-through ?n=K (shim native, Nov 29 2026) ---------
 
-test("plural wave: exactly K slots, round-robin over the fleet in var order", async () => {
+test("plural race: one ?n=K GET per fleet member — shim's native plural", async () => {
 	const asked: string[] = [];
-	const dealt = [
+	const pool = [
 		"http://n1.test:3381",
 		"http://n2.test:3381",
 		"http://n3.test:3381",
 		"http://n4.test:3381",
 	];
-	const deal = dealFrom(dealt);
 	globalThis.fetch = (async (input: RequestInfo | URL) => {
 		asked.push(String(input));
-		return deal();
+		return nodesHandout(pool)();
 	}) as typeof fetch;
-	const verdict = await fetchNextNodes(FLEET, 7);
-	// leg i asks member i % m: 7 legs over 2 members = [4, 3] — the same
-	// total slots 7 serial calls burn, inside one wave
-	expect(asked.filter((u) => u === "https://shim-a.test/hypersnap/next")).toHaveLength(4);
-	expect(asked.filter((u) => u === "https://shim-b.test/hypersnap/next")).toHaveLength(3);
+	const verdict = await fetchNextNodes(FLEET, 4);
+	// one GET per member, with ?n= forwarded — not K singular burns
+	expect(asked.sort()).toEqual([
+		"https://shim-a.test/hypersnap/next?n=4",
+		"https://shim-b.test/hypersnap/next?n=4",
+	]);
 	expect(verdict.status).toBe(200);
-	// the pool only held 4 distinct — a short array is the pool's truth
-	expect((verdict.body as { nodes?: string[] }).nodes).toHaveLength(4);
+	expect((verdict.body as { nodes?: string[] }).nodes).toEqual(pool);
 });
 
-test("plural 200: one key, distinct bases, junk handouts contribute nothing", async () => {
-	// 5 legs over 2 members: a deals 3, b deals 2 — a's third deal is the
-	// junk handout, ANSWERED alongside the valid ones, so the rescue
-	// filter is exercised for real (the singular's junk law, per-leg)
-	const aHand = ["http://x.test:1", "http://y.test:2", "ftp://junk"];
-	const bHand = ["http://x.test:1", "http://z.test:3"];
+test("plural 200: one key, junk entries filtered, order preserved", async () => {
+	// b 404s so a is the only valid handout — pins the filter/dedupe
+	// without a race against another member's list.
 	route(
 		new Map([
-			["https://shim-a.test/hypersnap/next", dealFrom(aHand)],
-			["https://shim-b.test/hypersnap/next", dealFrom(bHand)],
+			[
+				"https://shim-a.test/hypersnap/next?n=5",
+				nodesHandout([
+					"http://x.test:1",
+					"ftp://junk",
+					"http://y.test:2",
+					"http://x.test:1",
+				]),
+			],
+			["https://shim-b.test/hypersnap/next?n=5", text404()],
 		]),
 	);
 	const verdict = await fetchNextNodes(FLEET, 5);
 	expect(verdict.status).toBe(200);
 	expect(Object.keys(verdict.body).sort()).toEqual(["nodes"]);
-	expect(new Set((verdict.body as { nodes?: string[] }).nodes)).toEqual(
-		new Set(["http://x.test:1", "http://y.test:2", "http://z.test:3"]),
-	);
+	expect(verdict.body).toEqual({
+		nodes: ["http://x.test:1", "http://y.test:2"],
+	});
 });
 
-test("plural 200 partial: never padded — one node from every leg is one entry", async () => {
+test("plural 200: all-junk handout is a miss another member rescues", async () => {
 	route(
 		new Map([
-			["https://shim-a.test/hypersnap/next", handout("http://only.test:3381")],
-			["https://shim-b.test/hypersnap/next", handout("http://only.test:3381")],
+			[
+				"https://shim-a.test/hypersnap/next?n=3",
+				nodesHandout(["ftp://junk", "garbage"]),
+			],
+			[
+				"https://shim-b.test/hypersnap/next?n=3",
+				nodesHandout(["http://real.test:3381", "http://also.test:3381"]),
+			],
+		]),
+	);
+	const verdict = await fetchNextNodes(FLEET, 3);
+	expect(verdict.status).toBe(200);
+	expect(verdict.body).toEqual({
+		nodes: ["http://real.test:3381", "http://also.test:3381"],
+	});
+});
+
+test("plural 200 partial: never padded — short array is the pool's truth", async () => {
+	route(
+		new Map([
+			[
+				"https://shim-a.test/hypersnap/next?n=5",
+				nodesHandout(["http://only.test:3381"]),
+			],
+			[
+				"https://shim-b.test/hypersnap/next?n=5",
+				nodesHandout(["http://only.test:3381"]),
+			],
 		]),
 	);
 	const verdict = await fetchNextNodes(FLEET, 5);
@@ -261,11 +281,11 @@ test("plural 200 partial: never padded — one node from every leg is one entry"
 	expect(verdict.body).toEqual({ nodes: ["http://only.test:3381"] });
 });
 
-test("plural 503: every leg failed without answering — the singular bytes", async () => {
+test("plural 503: every member failed without answering — the singular bytes", async () => {
 	route(
 		new Map([
-			["https://shim-a.test/hypersnap/next", text404()],
-			["https://shim-b.test/hypersnap/next", cf502()],
+			["https://shim-a.test/hypersnap/next?n=3", text404()],
+			["https://shim-b.test/hypersnap/next?n=3", cf502()],
 		]),
 	);
 	const verdict = await fetchNextNodes(FLEET, 3);
@@ -278,8 +298,8 @@ test("plural 503: every leg failed without answering — the singular bytes", as
 test("plural 502: answered but all junk — the singular bytes", async () => {
 	route(
 		new Map([
-			["https://shim-a.test/hypersnap/next", handout("garbage")],
-			["https://shim-b.test/hypersnap/next", handout("ftp://nope")],
+			["https://shim-a.test/hypersnap/next?n=3", nodesHandout(["garbage"])],
+			["https://shim-b.test/hypersnap/next?n=3", nodesHandout(["ftp://nope"])],
 		]),
 	);
 	const verdict = await fetchNextNodes(FLEET, 3);
@@ -289,8 +309,8 @@ test("plural 502: answered but all junk — the singular bytes", async () => {
 	});
 });
 
-test("plural wave: a hung member sits down on the timeout, bounded as ever", async () => {
-	const urls = new Set(["https://shim-a.test/hypersnap/next"]);
+test("plural race: a hung member sits down on the timeout, bounded as ever", async () => {
+	const urls = new Set(["https://shim-a.test/hypersnap/next?n=2"]);
 	globalThis.fetch = (async (
 		input: RequestInfo | URL,
 		init?: RequestInit,
@@ -300,7 +320,7 @@ test("plural wave: a hung member sits down on the timeout, bounded as ever", asy
 				init?.signal?.addEventListener("abort", () => reject(init.signal?.reason ?? new Error("aborted")));
 			});
 		}
-		return handout("http://x.test:3381")();
+		return nodesHandout(["http://x.test:3381"])();
 	}) as typeof fetch;
 	const started = Date.now();
 	const verdict = await fetchNextNodes(
@@ -315,10 +335,10 @@ test("plural wave: a hung member sits down on the timeout, bounded as ever", asy
 
 // --- the verbose surface is GONE (owner call Nov 28 2026). The modes
 // --- are: the singular contract (no n, or n=1) and the plural ask
-// --- (?n=2..7, owner call Nov 29 2026). Every other param — and every
-// --- other NAME (?count=, ?limit=) — is still unknown-param noise;
-// --- only the exact name n carries meaning, and a wrong VALUE on it
-// --- 400s loudly before any fleet fetch.
+// --- (?n=2..NEXT_MAX_N, shim-native pass-through). Every other param
+// --- — and every other NAME (?count=, ?limit=) — is still unknown-
+// --- param noise; only the exact name n carries meaning, and a wrong
+// --- VALUE on it 400s loudly before any fleet fetch.
 
 // --- the route -------------------------------------------------------------
 
@@ -409,8 +429,8 @@ test("JSON twin: ?n=10 rides the cap — {\"nodes\"}, no-store", async () => {
 	const dealt = ["http://x.test:1", "http://y.test:2", "http://z.test:3"];
 	route(
 		new Map([
-			["https://shim-a.test/hypersnap/next", dealFrom(dealt)],
-			["https://shim-b.test/hypersnap/next", dealFrom(dealt)],
+			["https://shim-a.test/hypersnap/next?n=10", nodesHandout(dealt)],
+			["https://shim-b.test/hypersnap/next?n=10", nodesHandout(dealt)],
 		]),
 	);
 	const res = await app.request("/~/next?format=json&n=10", undefined, FLEET);
@@ -419,7 +439,7 @@ test("JSON twin: ?n=10 rides the cap — {\"nodes\"}, no-store", async () => {
 	expect(res.headers.get("cache-control")).toBe("no-store");
 	const body = (await res.json()) as { nodes?: string[] };
 	expect(Object.keys(body).sort()).toEqual(["nodes"]);
-	expect((body.nodes ?? []).every((node) => dealt.includes(node))).toBe(true);
+	expect(body.nodes).toEqual(dealt);
 });
 
 test("JSON twin: ?n=1 stays on the singular bytes — shape follows the ask", async () => {

@@ -1,45 +1,44 @@
-// /~/next — "We Got Next": ONE node per call, served off the shim
-// fleet's piggybacking contract. Upstream is shim's GET /hypersnap/next
-// (OpenAPI: {node: string}, Cache-Control: no-store): each call advances
-// that shim's own cursor and hands out ONE node base URL — consumers
-// append /v1/... or /v2/... and call the node directly, with their own
+// /~/next — "We Got Next": Hypersnap node discovery, served off the
+// shim fleet's piggybacking contract. Upstream is shim's GET
+// /hypersnap/next (Cache-Control: no-store): each call advances that
+// shim's own cursor and hands out node base URL(s) — consumers append
+// /v1/... or /v2/... and call the node directly, with their own
 // failover.
 //
-// The owner call (Nov 28 2026): the answer is a single node — never a
-// menu. No consumer can choose intelligently between raw node bases
-// (paradox of choice, insufficient context), so the endpoint answers
-// exactly one question: "which node is up next?" The load balancing is
-// not the consumer's problem: every call races ALL fleet members'
-// cursors simultaneously — one cursor slot per member — and network
+// The owner call (Nov 28 2026): the singular answer is a single node —
+// never a menu. No consumer can choose intelligently between raw node
+// bases (paradox of choice, insufficient context), so the no-n call
+// answers exactly one question: "which node is up next?" The load
+// balancing is not the consumer's problem: every call races ALL fleet
+// members' cursors simultaneously — one GET per member — and network
 // jitter decides which member's handout lands first. Successive calls
 // land on different members' pools; no node gets slammed, no member
 // over-burned. This IS the consumption mode shim's README prescribes
 // for racing consumers ("burn one cursor slot each and even out on
 // wrap — the jitter-randomization racing consumers get for free").
 //
-// The wire shape is shim's own {"node": string} — a fleet-wide superset
-// of shim's discovery endpoint: anything coded against one host's
-// /hypersnap/next works unchanged against ours, with failover for free.
+// The wire shape is shim's own discovery contract — a fleet-wide
+// failover wrapper: anything coded against one host's /hypersnap/next
+// works unchanged against ours. Singular: {"node": string}. Plural
+// (shim's native ?n=K, owner call Nov 29 2026, max_n=10): {"nodes":
+// [...]}. Grammar is strict digits, NO repair (charset-gate law):
+// absent or n=1 is the singular contract byte-for-byte; 2..NEXT_MAX_N
+// is plural; anything else (junk, 0, negative, over-cap) is a loud 400
+// BEFORE any fleet fetch — a computed want-minus-have deficit must
+// never silently become "everything"; the dangerous direction is the
+// loud direction.
 //
-// The plural mode (owner call Nov 29 2026, max_n=10): ?n=K on
-// the JSON twin asks for K nodes in ONE response — {"nodes": [...]},
-// the one-key plural lift of shim's contract. Grammar is strict digits,
-// NO repair (charset-gate law): absent or n=1 is the singular contract
-// byte-for-byte; 2..NEXT_MAX_N is plural; anything else (junk, 0,
-// negative, over-cap) is a loud 400 BEFORE any fleet fetch — a computed
-// want-minus-have deficit must never silently become "everything"; the
-// dangerous direction is the loud direction. K legs fire round-robin
-// over the fleet (leg i asks member i % m): exactly K cursor slots —
-// the same total K serial calls burn — inside one bounded wave,
-// early-settling once K distinct handouts have landed. The verdicts
-// are the singular's, over K slots: zero answered ⇒ 503,
-// answered-but-all-junk ⇒ 502, else 200. nodes is the pool's truth,
-// NEVER padded: a short array means the fleet held fewer distinct
-// valid nodes — the answer is complete, not defective; wrap client-side
-// (nodes[i % nodes.length]) if you need more attempts, the same
-// even-out-on-wrap the singular prescribes. Arrival order only —
-// nodes[0] is the answer the singular call would have given that wave;
-// never sorted, never rotated, no cross-call stability promise.
+// Plural POLA (rewired once shim grew native ?n=): ONE
+// /hypersnap/next?n=K GET per fleet member, raced — the same decide-
+// early structure as singular. The K-slot round-robin burn was the
+// polyfill when shim only had singular; with native plural that path
+// crossed independent cursors and returned short arrays. Pass-through
+// restores "asking the cap sees the whole distinct list." Verdicts
+// stay the singular's: zero answered ⇒ 503, answered-but-all-junk ⇒
+// 502, else 200. nodes is the winning handout's truth after per-base
+// validation, NEVER padded; wrap client-side (nodes[i % nodes.length])
+// if you need more attempts. Arrival order only — never sorted, never
+// rotated, no cross-call stability promise.
 //
 // House law (each earned by live probing, Nov 28 2026):
 //  - the floor is the fleet: every SHIM_POTATO_BASE member is asked
@@ -64,11 +63,9 @@ import { fleetBases, SHIM_DEFAULT_BASE } from "./shim.ts";
  * setting the endpoint's latency (the lead once hung 8s on this route). */
 export const NEXT_SOURCE_TIMEOUT_MS = 3_500;
 
-/** The plural ask's cap (owner call Nov 29 2026: start at 10, matching
- * shim's pool of ten validators — asking the cap sees the whole
- * distinct list in one call). Burn
- * scales with n — leg i asks member i % m — so the cap IS the
- * flood-control, and the 400 that names it is the rule's statement,
+/** The plural ask's cap (mirrors shim's: start at 10, matching the
+ * pool of ten validators — asking the cap sees the whole distinct
+ * list in one call). The 400 that names it is the rule's statement,
  * never a silent clamp. Raising it later only widens the promise
  * (over-cap 400s become 200s); the shapes never move. */
 export const NEXT_MAX_N = 10;
@@ -89,11 +86,20 @@ export type NextVerdict = {
 	body: NextJson;
 };
 
-/** The contract shape of one handout (shim OpenAPI: {node: string}). */
+/** The contract shape of one singular handout (shim: {node: string}). */
 function handoutNode(body: unknown): string | undefined {
 	if (typeof body !== "object" || body === null) return undefined;
 	const node = (body as { node?: unknown }).node;
 	return typeof node === "string" ? node : undefined;
+}
+
+/** The contract shape of one plural handout (shim: {nodes: string[]}). */
+function handoutNodes(body: unknown): string[] | undefined {
+	if (typeof body !== "object" || body === null) return undefined;
+	const nodes = (body as { nodes?: unknown }).nodes;
+	if (!Array.isArray(nodes)) return undefined;
+	if (!nodes.every((n) => typeof n === "string")) return undefined;
+	return nodes as string[];
 }
 
 /**
@@ -115,15 +121,33 @@ export function validNodeBase(raw: string): string | undefined {
 	return trimmed;
 }
 
-type Handout =
+/** Keep order, drop junk + duplicates — the pool's truth for one handout. */
+function validatedDistinct(raw: string[]): string[] {
+	const out: string[] = [];
+	const seen = new Set<string>();
+	for (const entry of raw) {
+		const node = validNodeBase(entry);
+		if (node !== undefined && !seen.has(node)) {
+			seen.add(node);
+			out.push(node);
+		}
+	}
+	return out;
+}
+
+type SingularHandout =
 	| { kind: "handout"; node: string }
 	| { kind: "fail"; error: string };
 
-/** One GET of /hypersnap/next. Never throws — every outcome is a value. */
-async function fetchHandout(
+type PluralHandout =
+	| { kind: "handout"; nodes: string[] }
+	| { kind: "fail"; error: string };
+
+/** One GET of /hypersnap/next (singular). Never throws — every outcome is a value. */
+async function fetchSingularHandout(
 	base: string,
 	timeoutMs: number,
-): Promise<Handout> {
+): Promise<SingularHandout> {
 	try {
 		const res = await fetch(`${base}/hypersnap/next`, {
 			signal: AbortSignal.timeout(timeoutMs),
@@ -141,6 +165,32 @@ async function fetchHandout(
 		return { kind: "handout", node };
 	} catch (error) {
 		// AbortSignal.timeout surfaces as AbortError/TimeoutError.
+		return /abort|timeout/i.test(String(error))
+			? { kind: "fail", error: "timeout" }
+			: { kind: "fail", error: "network" };
+	}
+}
+
+/** One GET of /hypersnap/next?n=K (shim's native plural). Never throws. */
+async function fetchPluralHandout(
+	base: string,
+	n: number,
+	timeoutMs: number,
+): Promise<PluralHandout> {
+	try {
+		const res = await fetch(`${base}/hypersnap/next?n=${n}`, {
+			signal: AbortSignal.timeout(timeoutMs),
+		});
+		if (!res.ok) {
+			return { kind: "fail", error: `HTTP ${res.status}` };
+		}
+		const body = (await res.json().catch(() => undefined)) as unknown;
+		const nodes = handoutNodes(body);
+		if (nodes === undefined) {
+			return { kind: "fail", error: "malformed" };
+		}
+		return { kind: "handout", nodes };
+	} catch (error) {
 		return /abort|timeout/i.test(String(error))
 			? { kind: "fail", error: "timeout" }
 			: { kind: "fail", error: "network" };
@@ -176,7 +226,7 @@ export async function fetchNextNode(
 		// simultaneous race is the jitter that spreads the load.
 		delays: targets.map(() => 0),
 		legs: targets.map((base) => async (): Promise<RaceLeg<string>> => {
-			const r = await fetchHandout(base, timeoutMs);
+			const r = await fetchSingularHandout(base, timeoutMs);
 			if (r.kind === "fail") return { kind: "error", fallback: undefined };
 			const node = validNodeBase(r.node);
 			return node !== undefined
@@ -202,18 +252,17 @@ export async function fetchNextNode(
 }
 
 /**
- * THE plural ask: K nodes, one response. K legs fire round-robin over
- * the fleet (leg i asks member i % m) — exactly K cursor slots, the
- * same total K serial one-node calls burn — inside ONE bounded wave,
- * zero stagger. Verdicts are the singular's over K slots, with the
- * singular's exact per-leg classes inherited (fetchHandout fail,
- * malformed 200 included = failed-without-answering; shape-valid
- * handout = answered, even if its content is junk):
- *  - 200 {"nodes": [...]} — 1..K DISTINCT validated bases, arrival
- *    order, NEVER padded (a short array is the pool's truth, not a
- *    defect; early-settled once K distinct have landed);
- *  - 503 {"error": ...} — every leg failed without answering;
- *  - 502 {"error": ...} — legs answered, zero distinct valid survived.
+ * THE plural ask: K nodes, one response. ONE /hypersnap/next?n=K GET
+ * per fleet member — shim's native plural, raced exactly like the
+ * singular (first valid handout settles; junk/malformed is a
+ * rescuable miss). Per-leg classes match the singular's (fetch fail /
+ * malformed 200 = failed-without-answering; shape-valid handout =
+ * answered, even if every entry is junk after validation):
+ *  - 200 {"nodes": [...]} — the winning handout's validated distinct
+ *    bases, shim order, NEVER padded (a short array is that member's
+ *    pool truth, not a defect);
+ *  - 503 {"error": ...} — every member failed without answering;
+ *  - 502 {"error": ...} — members answered, zero valid nodes survived.
  */
 export async function fetchNextNodes(
 	env: NextEnv | undefined,
@@ -222,51 +271,30 @@ export async function fetchNextNodes(
 ): Promise<NextVerdict> {
 	const timeoutMs = opts.timeoutMs ?? NEXT_SOURCE_TIMEOUT_MS;
 	const targets = fleetTargets(env);
-	// Exactly n cursor slots, round-robin in var order. `?? targets[0]`
-	// is unreachable (fleetTargets is never empty) — it just satisfies
-	// the index type without a non-null assertion.
-	const member = (i: number): string =>
-		targets[i % targets.length] ?? targets[0] ?? SHIM_DEFAULT_BASE;
-	const legs = Array.from({ length: n }, (_, i) =>
-		fetchHandout(member(i), timeoutMs),
-	);
 
-	const distinct: string[] = [];
-	const seen = new Set<string>();
-	let answered = 0;
-	let settled = 0;
-
-	return new Promise<NextVerdict>((resolve) => {
-		const onLeg = (handout: Handout): void => {
-			settled++;
-			if (handout.kind === "handout") {
-				answered++;
-				const node = validNodeBase(handout.node);
-				if (node !== undefined && !seen.has(node)) {
-					seen.add(node);
-					distinct.push(node);
-				}
-			}
-			// Early settle once the ask is met — stragglers are discarded
-			// (their slots were already burned; their answers just don't
-			// matter). Same decide-early structure collectiveRace runs.
-			if (distinct.length >= n || settled === legs.length) {
-				if (distinct.length > 0) {
-					resolve({ status: 200, body: { nodes: distinct } });
-				} else if (answered > 0) {
-					resolve({
-						status: 502,
-						body: { error: "sources answered but no valid node in any handout" },
-					});
-				} else {
-					resolve({
-						status: 503,
-						body: { error: "every fleet source failed without answering" },
-					});
-				}
-			}
-		};
-		for (const leg of legs) void leg.then(onLeg);
+	const result = await collectiveRace({
+		delays: targets.map(() => 0),
+		legs: targets.map((base) => async (): Promise<RaceLeg<string[]>> => {
+			const r = await fetchPluralHandout(base, n, timeoutMs);
+			if (r.kind === "fail") return { kind: "error", fallback: undefined };
+			const nodes = validatedDistinct(r.nodes);
+			return nodes.length > 0
+				? { kind: "found", value: nodes }
+				: { kind: "miss", fallback: undefined };
+		}),
 	});
-}
 
+	if (result.kind === "found") {
+		return { status: 200, body: { nodes: result.value } };
+	}
+	if (result.kind === "miss") {
+		return {
+			status: 502,
+			body: { error: "sources answered but no valid node in any handout" },
+		};
+	}
+	return {
+		status: 503,
+		body: { error: "every fleet source failed without answering" },
+	};
+}

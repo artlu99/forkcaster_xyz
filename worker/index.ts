@@ -282,16 +282,17 @@ app.get("/farcat.json", async (c) => {
 // JSON half, the owner calls (Nov 28-29 2026): the no-n call is ONE
 // node — shim's own {"node": string} contract, fleet-sourced,
 // byte-for-byte. ?n=K (strict digits, 2..NEXT_MAX_N) is the plural
-// {"nodes": [...]}: K cursor slots round-robin over the fleet in one
-// wave, distinct handouts, never padded. No menu either way — the
-// racing cursors are the load balancer; the consumer picks nothing.
-// Junk/0/negative/over-cap n is a loud 400 BEFORE any fleet fetch (a
-// computed want-minus-have deficit must never silently become
-// "everything"); wrong NAMES (?count=, ?limit=) stay unknown-param
-// noise. The HTML twin stays query-blind: n lives on the JSON half
-// only. no-store, ALWAYS: upstream hands out cursor slots one GET at
-// a time precisely so racing consumers spread; caching would pin
-// every caller to the same node for the TTL.
+// {"nodes": [...]}: ONE /hypersnap/next?n=K GET per fleet member
+// (shim's native plural, pass-through raced like singular), never
+// padded. No menu either way — the racing cursors are the load
+// balancer; the consumer picks nothing. Junk/0/negative/over-cap n
+// is a loud 400 BEFORE any fleet fetch (a computed want-minus-have
+// deficit must never silently become "everything"); wrong NAMES
+// (?count=, ?limit=) stay unknown-param noise. The HTML twin stays
+// query-blind: n lives on the JSON half only. no-store, ALWAYS:
+// upstream hands out cursor slots one GET at a time precisely so
+// racing consumers spread; caching would pin every caller to the
+// same node for the TTL.
 //
 // HTML half: static bytes, zero upstream fetches (the live "on the
 // floor" block hydrates client-side from the JSON twin), edge-cached
@@ -303,10 +304,11 @@ app.get("/~/next", async (c) => {
 		// The n gate: strict digits, NO repair (charset-gate law — a
 		// repaired ask is a mutated ask). Absent → 1; n=1 routes to the
 		// UNTOUCHED singular path (byte-compat with shim is per-arity);
-		// 2..NEXT_MAX_N is the plural wave; junk/0/over-cap is a loud 400
-		// that fires before a single cursor slot is burned, echoing the
-		// ask so the rule teaches in one round trip. Empty string (?n=)
-		// is junk too — naming the param means asking for a number.
+		// 2..NEXT_MAX_N is the plural pass-through (?n=K forwarded to
+		// every fleet member); junk/0/over-cap is a loud 400 that fires
+		// before a single cursor slot is burned, echoing the ask so the
+		// rule teaches in one round trip. Empty string (?n=) is junk
+		// too — naming the param means asking for a number.
 		const raw = c.req.query("n");
 		const n =
 			raw === undefined ? 1 : /^\d+$/.test(raw) ? Number(raw) : Number.NaN;
