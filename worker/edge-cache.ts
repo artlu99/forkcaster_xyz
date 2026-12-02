@@ -90,8 +90,9 @@ export const CASTS_SHELL_TTL_SECONDS = 600;
  * shell; the page fills #farcat-mount from /farcat.json. v12: the
  * casts-and-replies list returned (the ONE list surface) — shells from
  * the identity-only feed-waypoint era were stored at 12h with the
- * no-list page, and a zone-cache purge cannot reach this layer. */
-export const SHELL_SALT = "v12";
+ * no-list page, and a zone-cache purge cannot reach this layer. v13:
+ * per-host favicon link in the shell head (fork vs cat). */
+export const SHELL_SALT = "v13";
 
 /** Request-side gate: only HTML requests may read or fill the shell
  * cache. JSON variants bypass entirely. (Personalization is client-side

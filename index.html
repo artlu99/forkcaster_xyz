@@ -12,6 +12,8 @@
         var host = location.hostname.replace(/\.$/, "").toLowerCase();
         if (host === "warpcats.com" || host === "www.warpcats.com") {
           document.title = "warpcats — Farcaster casts, unfurled";
+          var icon = document.querySelector('link[rel="icon"]');
+          if (icon) icon.setAttribute("href", "/favicon-warpcats.svg");
         }
       })();
     </script>

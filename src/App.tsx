@@ -115,6 +115,8 @@ function App() {
   useEffect(() => {
     if (site !== 'warpcats') return
     document.title = 'warpcats — Farcaster casts, unfurled'
+    const icon = document.querySelector('link[rel="icon"]')
+    if (icon) icon.setAttribute('href', '/favicon-warpcats.svg')
     let cancelled = false
     fetch('/farcat.json')
       .then((res) => (res.ok ? res.json() : null))

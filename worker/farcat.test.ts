@@ -66,6 +66,8 @@ describe("bottom banner", () => {
 		const html = shell("zoo/0x · forkcaster", "<p>hi</p>");
 		expect(html).toContain("<title>zoo/0x · forkcaster</title>");
 		expect(html).toContain('href="/">forkcaster<b>.</b></a>');
+		expect(html).toContain('href="/favicon.svg"');
+		expect(html).not.toContain("/favicon-warpcats.svg");
 		expect(html).not.toContain('class="farcat"');
 	});
 
@@ -83,6 +85,8 @@ describe("bottom banner", () => {
 		expect(html).toContain("<title>zoo/0x · warpcats</title>");
 		expect(html).toContain('content="warpcats"');
 		expect(html).toContain('href="/">warpcats<b>.</b></a>');
+		expect(html).toContain('href="/favicon-warpcats.svg"');
+		expect(html).not.toContain('href="/favicon.svg"');
 		const header = html.slice(html.indexOf("<header"), html.indexOf("</header>"));
 		expect(header).not.toContain("farcat");
 		const afterFooter = html.slice(html.indexOf("</footer>"));

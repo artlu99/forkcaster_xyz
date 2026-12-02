@@ -137,6 +137,8 @@ export function shell(
 			? `${title.slice(0, -"forkcaster".length)}warpcats`
 			: title;
 	const farcat = siteName === "warpcats" ? farcatMountHtml() : "";
+	const faviconHref =
+		siteName === "warpcats" ? "/favicon-warpcats.svg" : "/favicon.svg";
 	const canonicalMeta = canonicalUrl
 		? `<link rel="canonical" href="${escapeHtml(canonicalUrl)}" />`
 		: "";
@@ -176,6 +178,7 @@ export function shell(
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>${escapeHtml(brandedTitle)}</title>
+<link rel="icon" type="image/svg+xml" href="${faviconHref}" />
 ${canonicalMeta}
 ${meta}
 ${jsonAlternate ? `<link rel="alternate" type="application/json" href="?format=json" />` : ""}
