@@ -447,8 +447,21 @@ app.get("/~/channel/:id{[a-zA-Z0-9._-]{1,30}}/", (c) => {
 	return c.redirect(`/~/channel/${id}${search}`, 301);
 });
 
+// /@username/0x… is the cast shape some clients emit (Terminus:
+// /@{username}/0x+40-hex). The canonical waypoint has no @. Syntactic
+// and permanent — 301, query preserved, zero upstream fetches — same
+// law as the trailing-slash redirects. The remainder must be a
+// profile-shaped username; anything else 404s here so "@…" is never
+// looked up as a fname.
+const AT_CAST_USERNAME = /^@[a-zA-Z0-9._-]{1,20}$/;
+
 app.get("/:username/:hash{0x[0-9a-fA-F]+}", async (c) => {
 	const { username, hash } = c.req.param();
+	if (username.startsWith("@")) {
+		if (!AT_CAST_USERNAME.test(username)) return c.body(null, 404);
+		const search = new URL(c.req.url).search;
+		return c.redirect(`/${username.slice(1)}/${hash}${search}`, 301);
+	}
 	// SSR fragment for the quote fill-in script (partial, quote-blind wins).
 	// Our own script is the only intended consumer; responses are no-store.
 	if (c.req.query("embeds") === "quotes") {

@@ -285,6 +285,41 @@ afterEach(() => {
 	globalThis.fetch = originalFetch;
 });
 
+test("/@username/0x… 301s to /username/0x… (query preserved, zero fetches)", async () => {
+	const plain = await app.request(`/@zoo/${SHORT_HASH}`);
+	expect(plain.status).toBe(301);
+	expect(plain.headers.get("location")).toBe(`/zoo/${SHORT_HASH}`);
+
+	// Capitals survive: the cast route does not lowercase, so neither does this.
+	const cased = await app.request(`/@Zoo/${FULL_HASH}`);
+	expect(cased.status).toBe(301);
+	expect(cased.headers.get("location")).toBe(`/Zoo/${FULL_HASH}`);
+
+	// Percent-encoded @ is the same path once the router decodes it.
+	const encoded = await app.request(
+		`/${encodeURIComponent("@zoo")}/${SHORT_HASH}`,
+	);
+	expect(encoded.status).toBe(301);
+	expect(encoded.headers.get("location")).toBe(`/zoo/${SHORT_HASH}`);
+
+	const negotiated = await app.request(
+		`/@zoo/${SHORT_HASH}?format=json&noredirect=1`,
+	);
+	expect(negotiated.status).toBe(301);
+	expect(negotiated.headers.get("location")).toBe(
+		`/zoo/${SHORT_HASH}?format=json&noredirect=1`,
+	);
+
+	// Not a profile-shaped username: 404, still no lookup.
+	const garbage = await app.request(`/@${"a".repeat(21)}/${SHORT_HASH}`);
+	expect(garbage.status).toBe(404);
+	const doubled = await app.request(`/@@zoo/${SHORT_HASH}`);
+	expect(doubled.status).toBe(404);
+
+	const fetchMock = globalThis.fetch as ReturnType<typeof mock>;
+	expect(fetchMock.mock.calls.length).toBe(0);
+});
+
 test("GET /api/ returns the agent-facing index", async () => {
 	const res = await app.request("/api/");
 	expect(res.status).toBe(200);
